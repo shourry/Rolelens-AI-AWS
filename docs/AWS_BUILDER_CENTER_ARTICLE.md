@@ -13,7 +13,7 @@ As a student preparing for cloud and software engineering roles, I noticed a rec
 For the **AWS Winter League 2026 Main Challenge (Build with AWS)**, I built **RoleLens AI** — a full-stack serverless web application that analyzes resumes against target roles or job descriptions, surfaces exact skill gaps, rewrites weak bullets with measurable impact, archives original resumes securely in Amazon S3, and runs tailored mock interviews powered by Amazon Bedrock.
 
 - **Live Demo:** `<LIVE_AMPLIFY_URL>`
-- **Source Code (GitHub):** `<GITHUB_REPO_URL>`
+- **Source Code (GitHub):** https://github.com/shourry/Rolelens-AI-AWS
 
 *[Insert Screenshot 1: RoleLens AI Dashboard Overview showing `AWS Live` badge]*
 
@@ -102,7 +102,7 @@ Building RoleLens AI reinforced how fast you can go from idea to a production-st
 
 ## Try It Yourself
 
-1. Clone the repository: `<GITHUB_REPO_URL>`
+1. Clone the repository: `https://github.com/shourry/Rolelens-AI-AWS`
 2. Deploy the backend in **AWS CloudShell** or locally using `sam build && sam deploy --guided` inside `backend/`.
 3. Connect the repo to **AWS Amplify Hosting** and set `VITE_API_BASE_URL` to your API Gateway output URL.
 4. Explore the live app, run a resume scan, and practice your next cloud interview!
