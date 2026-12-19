@@ -13,9 +13,9 @@ Parameters:
       (e.g., amazon.nova-lite-v1:0, amazon.nova-micro-v1:0, or us.anthropic.claude-3-5-haiku-20241022-v1:0).
   EnableBedrock:
     Type: String
-    Default: 'true'
+    Default: 'false'
     AllowedValues: ['true', 'false']
-    Description: Set to 'false' to run purely with the built-in serverless heuristic engine (zero Bedrock cost).
+    Description: Set to 'true' to enable live Amazon Bedrock AI coaching; 'false' runs purely on the Free-Tier serverless engine (zero Bedrock cost).
   AllowedOrigin:
     Type: String
     Default: '*'

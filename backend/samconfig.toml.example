@@ -7,4 +7,4 @@ s3_prefix = "rolelens-ai-stack"
 region = "us-east-1"
 confirm_changeset = true
 capabilities = "CAP_IAM"
-parameter_overrides = "BedrockModelId=\"amazon.nova-lite-v1:0\" EnableBedrock=\"true\" AllowedOrigin=\"*\""
+parameter_overrides = "BedrockModelId=\"amazon.nova-lite-v1:0\" EnableBedrock=\"false\" AllowedOrigin=\"*\""
