@@ -1,6 +1,8 @@
 # RoleLens AI — Serverless Resume Analyzer & Interview Copilot on AWS
 
 > Built for **AWS Winter League 2026 — Main Challenge: Build with AWS**
+>
+> **Live Demo:** https://rolelens-ai-aws.amplify.app/ | **GitHub:** https://github.com/shourry/Rolelens-AI-AWS
 
 **RoleLens AI** is a full-stack serverless web application that helps students and developers optimize their resumes, uncover skill gaps against real job descriptions, rewrite weak bullet points with quantified impact, and practice tailored mock interviews — all backed by meaningful, Free-Tier-friendly AWS services.
 
