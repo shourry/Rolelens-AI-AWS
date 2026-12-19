@@ -1,0 +1,210 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  RoleLens AI - Serverless Resume Analyzer, Skill-Gap Matcher & AI Mock Interview Copilot
+  Built for AWS Winter League 2026 (Main Challenge: Build with AWS).
+
+Parameters:
+  BedrockModelId:
+    Type: String
+    Default: amazon.nova-lite-v1:0
+    Description: >
+      Amazon Bedrock model ID for AI analysis and interview coaching
+      (e.g., amazon.nova-lite-v1:0, amazon.nova-micro-v1:0, or us.anthropic.claude-3-5-haiku-20241022-v1:0).
+  EnableBedrock:
+    Type: String
+    Default: 'true'
+    AllowedValues: ['true', 'false']
+    Description: Set to 'false' to run purely with the built-in serverless heuristic engine (zero Bedrock cost).
+  AllowedOrigin:
+    Type: String
+    Default: '*'
+    Description: CORS allowed origin for the frontend (set to your Amplify URL in production).
+
+Globals:
+  Function:
+    Timeout: 30
+    MemorySize: 256
+    Runtime: python3.12
+    Architectures:
+      - arm64
+    Tracing: Active
+
+Resources:
+  # ---------------------------------------------------------------------------
+  # Amazon S3 - Private storage for uploaded resume files (presigned URLs only)
+  # ---------------------------------------------------------------------------
+  ResumesBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      LifecycleConfiguration:
+        Rules:
+          - Id: ExpireTempUploadsAfter30Days
+            Status: Enabled
+            ExpirationInDays: 30
+      CorsConfiguration:
+        CorsRules:
+          - AllowedHeaders: ['*']
+            AllowedMethods: [PUT, GET]
+            AllowedOrigins:
+              - !Ref AllowedOrigin
+            MaxAge: 300
+
+  # ---------------------------------------------------------------------------
+  # Amazon DynamoDB - Serverless NoSQL storage for analyses & interview logs
+  # ---------------------------------------------------------------------------
+  RoleLensTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: pk
+          AttributeType: S
+        - AttributeName: sk
+          AttributeType: S
+      KeySchema:
+        - AttributeName: pk
+          KeyType: HASH
+        - AttributeName: sk
+          KeyType: RANGE
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+
+  # ---------------------------------------------------------------------------
+  # Amazon API Gateway HTTP API - Low-latency, low-cost REST entry point
+  # ---------------------------------------------------------------------------
+  RoleLensHttpApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      CorsConfiguration:
+        AllowOrigins:
+          - !Ref AllowedOrigin
+        AllowMethods:
+          - GET
+          - POST
+          - DELETE
+          - OPTIONS
+        AllowHeaders:
+          - Content-Type
+          - Authorization
+          - X-Workspace-Id
+        MaxAge: 600
+
+  # ---------------------------------------------------------------------------
+  # AWS Lambda - Unified serverless backend (Python 3.12, zero external deps)
+  # ---------------------------------------------------------------------------
+  RoleLensFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: src/
+      Handler: handler.lambda_handler
+      Description: Handles health, S3 presigned uploads, resume analysis, mock interviews, and history.
+      Environment:
+        Variables:
+          TABLE_NAME: !Ref RoleLensTable
+          BUCKET_NAME: !Ref ResumesBucket
+          BEDROCK_MODEL_ID: !Ref BedrockModelId
+          ENABLE_BEDROCK: !Ref EnableBedrock
+          ALLOWED_ORIGIN: !Ref AllowedOrigin
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref RoleLensTable
+        - S3CrudPolicy:
+            BucketName: !Ref ResumesBucket
+        - Statement:
+            - Sid: BedrockConverseAccess
+              Effect: Allow
+              Action:
+                - bedrock:InvokeModel
+                - bedrock:InvokeModelWithResponseStream
+              Resource: '*'
+      Events:
+        HealthCheck:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref RoleLensHttpApi
+            Path: /health
+            Method: GET
+        CreateUploadUrl:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref RoleLensHttpApi
+            Path: /upload-url
+            Method: POST
+        AnalyzeResume:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref RoleLensHttpApi
+            Path: /analyze
+            Method: POST
+        ListAnalyses:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref RoleLensHttpApi
+            Path: /analyses
+            Method: GET
+        GetAnalysis:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref RoleLensHttpApi
+            Path: /analyses/{analysisId}
+            Method: GET
+        DeleteAnalysis:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref RoleLensHttpApi
+            Path: /analyses/{analysisId}
+            Method: DELETE
+        GenerateInterview:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref RoleLensHttpApi
+            Path: /interview/generate
+            Method: POST
+        EvaluateAnswer:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref RoleLensHttpApi
+            Path: /interview/evaluate
+            Method: POST
+        ListInterviews:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref RoleLensHttpApi
+            Path: /interviews
+            Method: GET
+
+  # ---------------------------------------------------------------------------
+  # Amazon CloudWatch Log Group - 14-day retention to stay Free Tier friendly
+  # ---------------------------------------------------------------------------
+  RoleLensLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/${RoleLensFunction}
+      RetentionInDays: 14
+
+Outputs:
+  ApiEndpoint:
+    Description: Base URL for the HTTP API (set as VITE_API_BASE_URL in Amplify/frontend)
+    Value: !Sub https://${RoleLensHttpApi}.execute-api.${AWS::Region}.amazonaws.com
+  ResumesBucketName:
+    Description: Private S3 bucket storing uploaded resume documents
+    Value: !Ref ResumesBucket
+  DynamoTableName:
+    Description: DynamoDB table storing resume analyses and interview evaluations
+    Value: !Ref RoleLensTable
+  LambdaFunctionName:
+    Description: AWS Lambda function name
+    Value: !Ref RoleLensFunction
+  BedrockModelConfigured:
+    Description: Configured Amazon Bedrock model ID
+    Value: !Ref BedrockModelId

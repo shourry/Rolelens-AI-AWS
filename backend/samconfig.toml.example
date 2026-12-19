@@ -1,0 +1,10 @@
+version = 0.1
+
+[default.deploy.parameters]
+stack_name = "rolelens-ai-stack"
+resolve_s3 = true
+s3_prefix = "rolelens-ai-stack"
+region = "us-east-1"
+confirm_changeset = true
+capabilities = "CAP_IAM"
+parameter_overrides = "BedrockModelId=\"amazon.nova-lite-v1:0\" EnableBedrock=\"true\" AllowedOrigin=\"*\""
